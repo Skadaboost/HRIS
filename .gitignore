@@ -1,0 +1,7 @@
+# Data sensitif - jangan di-upload
+*.mdb
+*.pdf
+*.rkp
+bin/
+obj/
+*.user
