@@ -50,13 +50,24 @@ namespace RekapAbsensi
             }
         }
 
+        static Dictionary<string, TimeSpan[]> _standard;
+
+        /// <summary>
+        /// Jadwal rencana jam masuk/keluar (kolom InR/OutR) per shift. [0] = jam masuk, [1] = jam keluar.
+        /// Standar 8 jam kerja + 1 jam istirahat: P 07:00-16:00, M 19:00-04:00 (keesokan hari).
+        /// PP tetap tercantum (dipakai validasi jam masuk) tapi tidak menghasilkan InR/OutR.
+        /// </summary>
         public static Dictionary<string, TimeSpan[]> Standard()
         {
-            var d = new Dictionary<string, TimeSpan[]>(StringComparer.OrdinalIgnoreCase);
-            d["P"] = new[] { new TimeSpan(7, 0, 0), new TimeSpan(19, 0, 0) };
-            d["M"] = new[] { new TimeSpan(19, 0, 0), new TimeSpan(7, 0, 0) };
-            d["PP"] = new[] { new TimeSpan(7, 0, 0), new TimeSpan(7, 0, 0) };
-            return d;
+            if (_standard == null)
+            {
+                var d = new Dictionary<string, TimeSpan[]>(StringComparer.OrdinalIgnoreCase);
+                d["P"] = new[] { new TimeSpan(7, 0, 0), new TimeSpan(16, 0, 0) };
+                d["M"] = new[] { new TimeSpan(19, 0, 0), new TimeSpan(4, 0, 0) };
+                d["PP"] = new[] { new TimeSpan(7, 0, 0), new TimeSpan(7, 0, 0) };
+                _standard = d;
+            }
+            return _standard;
         }
 
         /// <summary>Lama shift dalam jam: P/M = 12, PP = 24.</summary>
@@ -170,6 +181,7 @@ namespace RekapAbsensi
         public Employee FindByName(string nama)
         {
             string key = nama.NormalizeName();
+            if (key.Length == 0) return null;
             return Employees.FirstOrDefault(e => e.Nama.NormalizeName() == key);
         }
     }

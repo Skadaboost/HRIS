@@ -37,7 +37,7 @@ namespace RekapAbsensi
                 {
                     var e = new Employee
                     {
-                        Nik = t.Nik, Nama = t.Nama, Shift = t.Shift, MaxLbr = ShiftRules.DefaultMaxLbr(t.Shift),
+                        Nik = t.Nik, Nama = t.Nama, Shift = t.Shift, MaxLbr = t.MaxLbr > 0 ? t.MaxLbr : ShiftRules.DefaultMaxLbr(t.Shift),
                         KodeProyek = t.KodeProyek, NmProyek = t.NmProyek, InTemplate = true, Include = false
                     };
                     e.InitMonth(year, month);
@@ -102,7 +102,7 @@ namespace RekapAbsensi
                 {
                     var e = new Employee
                     {
-                        Nik = t.Nik, Nama = t.Nama, Shift = t.Shift, MaxLbr = ShiftRules.DefaultMaxLbr(t.Shift),
+                        Nik = t.Nik, Nama = t.Nama, Shift = t.Shift, MaxLbr = t.MaxLbr > 0 ? t.MaxLbr : ShiftRules.DefaultMaxLbr(t.Shift),
                         KodeProyek = t.KodeProyek, NmProyek = t.NmProyek, InTemplate = true, Include = false
                     };
                     e.InitMonth(year, month);

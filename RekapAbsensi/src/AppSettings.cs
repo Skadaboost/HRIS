@@ -61,7 +61,10 @@ namespace RekapAbsensi
                 ? Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(Password), null, DataProtectionScope.CurrentUser))
                 : "";
             sb.AppendLine("Password=" + enc);
-            File.WriteAllText(FilePath, sb.ToString(), Encoding.UTF8);
+            string path = FilePath, tmp = path + ".tmp";
+            File.WriteAllText(tmp, sb.ToString(), Encoding.UTF8);
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(tmp, path);
         }
     }
 }
