@@ -801,7 +801,7 @@ namespace RekapAbsensi
                 project.Employees.Remove(e);
                 e.KodeProyek = dest.Project.KodeProyek;
                 e.NmProyek = dest.Project.NmProyek;
-                e.MaxLbr = ShiftRules.DefaultMaxLbr(e.Shift);
+                // MaxLbr milik orang, bukan proyek: jangan di-reset saat pindah proyek.
                 dest.Project.Employees.Add(e);
             }
             dest.Project.Employees.Sort((a, b) => a.Include == b.Include
@@ -1002,6 +1002,7 @@ namespace RekapAbsensi
         {
             if (project == null) return;
             var list = project.Employees.Where(e => e.Include).ToList();
+            if (list.Count == 0) { status.Text = "Belum ada karyawan tercentang untuk diperiksa."; return; }
             int startEmp = Math.Max(0, list.IndexOf(current));
             int startDay = grid.CurrentCell != null ? grid.CurrentCell.RowIndex + 1 : 0;
             for (int k = 0; k <= list.Count; k++)

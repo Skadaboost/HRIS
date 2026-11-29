@@ -194,7 +194,8 @@ namespace RekapAbsensi
                     case "INR":
                     case "OUTR":
                         TimeSpan[] sch;
-                        if (!satpam || day.Stat != "K" || !tpl.ShiftSchedule.TryGetValue(day.ShiftCode, out sch)) return null;
+                        // Shift PP (lanjut 24 jam) tidak punya jam rencana: biarkan InR/OutR kosong.
+                        if (!satpam || day.Stat != "K" || day.ShiftCode == "PP" || !tpl.ShiftSchedule.TryGetValue(day.ShiftCode, out sch)) return null;
                         return Dates.AccessZero + (kind == "INR" ? sch[0] : sch[1]);
                     case "LMBR": case "CPT": case "LMBT": return 0; // dihitung oleh sistem penggajian
                     case "SHIFT": return satpam && day.ShiftCode.Length > 0 ? day.ShiftCode : null;
