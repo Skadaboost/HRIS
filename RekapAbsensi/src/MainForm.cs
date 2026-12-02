@@ -117,6 +117,7 @@ namespace RekapAbsensi
             btnProcess.Font = new Font(Font, FontStyle.Bold);
             row2.Controls.Add(btnProcess);
             row2.Controls.Add(Btn("Buka hasil rekap (lanjutkan)...", 200, (s, e) => OpenSaved()));
+            row2.Controls.Add(Btn("Rekap Cuti Tahunan...", 160, (s, e) => RekapCutiTahunan()));
             top.Controls.Add(row2);
 
             lblProyek = new Label { AutoSize = true, Margin = new Padding(3, 4, 3, 0), ForeColor = Color.DimGray };
@@ -207,7 +208,10 @@ namespace RekapAbsensi
             var tipSave = new ToolTip(); tipSave.SetToolTip(btnSaveProgress, "Simpan pekerjaan yang belum selesai ke file .rkp (Ctrl+S). Bukan file MDB final.");
             var btnOpenProgress = new Button { Text = "📂 Buka Progres", Width = 130, Height = 30, Margin = new Padding(3, 2, 3, 3) };
             btnOpenProgress.Click += (s, e) => OpenProgress();
-            leftFlow.Controls.AddRange(new Control[] { chkOnlyIssues, btnNext, btnSaveProgress, btnOpenProgress });
+            var btnPrint = new Button { Text = "🖨 Cetak PDF", Width = 115, Height = 30, Margin = new Padding(3, 2, 3, 3) };
+            btnPrint.Click += (s, e) => CetakAbsensiPdf();
+            new ToolTip().SetToolTip(btnPrint, "Cetak lembar absensi bulanan (1 halaman per karyawan) ke PDF lewat browser.");
+            leftFlow.Controls.AddRange(new Control[] { chkOnlyIssues, btnNext, btnPrint, btnSaveProgress, btnOpenProgress });
 
             lblSummary = new Label { AutoSize = true, Anchor = AnchorStyles.Right | AnchorStyles.Top };
             btnExport = new Button { Text = "Ekspor Proyek Ini...", Width = 150, Height = 32, Anchor = AnchorStyles.Right | AnchorStyles.Top, Font = new Font(Font, FontStyle.Bold) };
@@ -679,6 +683,50 @@ namespace RekapAbsensi
             MessageBox.Show(this, rep, "Ekspor Semua Proyek", failed.Count > 0 ? MessageBoxButtons.OK : MessageBoxButtons.OK,
                 failed.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
             status.Text = done.Count + " proyek diekspor ke " + folder;
+        }
+
+        // =====================================================================  cetak & rekap tahunan
+
+        /// <summary>Cetak lembar absensi bulanan (1 halaman per karyawan) ke PDF lewat browser.</summary>
+        void CetakAbsensiPdf()
+        {
+            if (active == null || project == null) { Error("Belum ada data. Klik Proses atau buka hasil rekap dulu."); return; }
+            grid.EndEdit();
+            if (!project.Employees.Any(e => e.Include)) { Error("Tidak ada karyawan tercentang untuk dicetak."); return; }
+            try
+            {
+                string html = HtmlReport.MonthlySheets(project);
+                string name = "Absensi_" + project.KodeProyek + "_" + HtmlReport.PeriodeIndo(project.Year, project.Month);
+                string folder = ReportExport.SaveAndOpenHtml(this, html, name, settings.LastFolder);
+                if (folder != null) { settings.LastFolder = folder; status.Text = "Lembar absensi dibuat. Cetak ke PDF dari browser (Ctrl+P)."; }
+            }
+            catch (Exception ex) { Error("Gagal membuat lembar absensi:\n" + ex.Message); }
+        }
+
+        /// <summary>Gabungkan beberapa MDB bulanan menjadi rekap cuti satu tahun.</summary>
+        void RekapCutiTahunan()
+        {
+            using (var dlg = new OpenFileDialog { Filter = "Database Access (*.mdb)|*.mdb", Multiselect = true, Title = "Pilih MDB tiap bulan dalam setahun (boleh sampai 12)" })
+            {
+                if (Directory.Exists(settings.LastFolder)) dlg.InitialDirectory = settings.LastFolder;
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                var tpls = new List<TemplateData>();
+                try
+                {
+                    Cursor = Cursors.WaitCursor;
+                    foreach (var f in dlg.FileNames)
+                    {
+                        try { tpls.Add(MdbStore.LoadTemplate(f, txtPwd.Text)); }
+                        catch (Exception ex) { Error("Gagal membuka " + Path.GetFileName(f) + ":\n" + ex.Message); return; }
+                    }
+                }
+                finally { Cursor = Cursors.Default; }
+                settings.LastFolder = Path.GetDirectoryName(dlg.FileNames[0]);
+                SaveSettings();
+                var res = CutiRekap.Build(tpls, 12);
+                if (res.Rows.Count == 0) { Error("Tidak ada data karyawan terbaca dari MDB yang dipilih."); return; }
+                using (var f = new CutiTahunanForm(res)) f.ShowDialog(this);
+            }
         }
 
         // =====================================================================  daftar karyawan
