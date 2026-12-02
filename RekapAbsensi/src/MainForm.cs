@@ -117,7 +117,7 @@ namespace RekapAbsensi
             btnProcess.Font = new Font(Font, FontStyle.Bold);
             row2.Controls.Add(btnProcess);
             row2.Controls.Add(Btn("Buka hasil rekap (lanjutkan)...", 200, (s, e) => OpenSaved()));
-            row2.Controls.Add(Btn("Rekap Cuti Tahunan...", 160, (s, e) => RekapCutiTahunan()));
+            row2.Controls.Add(Btn("Rekap Tahunan...", 150, (s, e) => RekapCutiTahunan()));
             top.Controls.Add(row2);
 
             lblProyek = new Label { AutoSize = true, Margin = new Padding(3, 4, 3, 0), ForeColor = Color.DimGray };

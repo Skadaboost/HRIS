@@ -133,31 +133,40 @@ namespace RekapAbsensi
 
         // ---------------------------------------------------------------- Rekap cuti tahunan
 
-        public static string CutiYearly(CutiRekapResult res)
+        /// <param name="metric">Metrik yang ditampilkan per bulan: "C","CK","M","SK","I".</param>
+        /// <param name="metricLabel">Label metrik untuk judul kolom bulanan, mis. "Cuti (C)".</param>
+        public static string CutiYearly(CutiRekapResult res, string metric, string metricLabel)
         {
             var sb = new StringBuilder();
-            sb.Append("<!DOCTYPE html><html lang='id'><head><meta charset='utf-8'><title>Rekap Cuti ");
+            sb.Append("<!DOCTYPE html><html lang='id'><head><meta charset='utf-8'><title>Rekap Tahunan ");
             sb.Append(res.Year).Append("</title><style>").Append(Style);
             sb.Append(".grid td.n{text-align:left;}").Append("</style></head><body><div class='page'>");
-            sb.Append("<h2>REKAP CUTI TAHUNAN ").Append(res.Year).Append("</h2>");
-            sb.Append("<div class='sub'>Jatah cuti: ").Append(res.Jatah).Append(" hari/tahun &middot; Sisa = Jatah &minus; Cuti (C) terpakai &middot; CK = Cuti Khusus (tidak mengurangi jatah)</div>");
+            sb.Append("<h2>REKAP TAHUNAN ").Append(res.Year).Append("</h2>");
+            sb.Append("<div class='sub'>Angka per bulan: <b>").Append(Enc(metricLabel)).Append("</b>");
+            sb.Append(" &middot; Jatah cuti ").Append(res.Jatah).Append(" hari/tahun, Sisa = Jatah &minus; Cuti (C) terpakai");
+            sb.Append(" &middot; C=Cuti, CK=Cuti Khusus, S=Sakit, I=Izin, M=Mangkir</div>");
 
             sb.Append("<table class='grid'><thead><tr><th>No</th><th>Nama</th><th>NIK</th>");
             for (int m = 1; m <= 12; m++) sb.Append("<th>").Append(BulanShort[m - 1]).Append("</th>");
-            sb.Append("<th>Total C</th><th>Sisa</th><th>CK</th></tr></thead><tbody>");
+            sb.Append("<th>Total C</th><th>Sisa</th><th>CK</th><th>Sakit</th><th>Izin</th><th>Mangkir</th>");
+            sb.Append("</tr></thead><tbody>");
             int no = 1;
             foreach (var r in res.Rows)
             {
                 int sisa = res.Jatah - r.TotalC;
+                int[] mv = r.ByMetric(metric);
                 sb.Append("<tr>");
                 sb.Append("<td class='c'>").Append(no++).Append("</td>");
                 sb.Append("<td class='n'>").Append(Enc(r.Nama)).Append("</td>");
                 sb.Append("<td class='c'>").Append(Enc(r.Nik)).Append("</td>");
                 for (int m = 1; m <= 12; m++)
-                    sb.Append("<td class='c'>").Append(r.C[m] > 0 ? r.C[m].ToString() : "").Append("</td>");
+                    sb.Append("<td class='c'>").Append(mv[m] > 0 ? mv[m].ToString() : "").Append("</td>");
                 sb.Append("<td class='c'><b>").Append(r.TotalC).Append("</b></td>");
                 sb.Append("<td class='c'>").Append(sisa < 0 ? "<span class='warn'>" + sisa + "</span>" : sisa.ToString()).Append("</td>");
                 sb.Append("<td class='c'>").Append(r.TotalCK > 0 ? r.TotalCK.ToString() : "").Append("</td>");
+                sb.Append("<td class='c'>").Append(r.TotalSakit > 0 ? r.TotalSakit.ToString() : "").Append("</td>");
+                sb.Append("<td class='c'>").Append(r.TotalIzin > 0 ? r.TotalIzin.ToString() : "").Append("</td>");
+                sb.Append("<td class='c'>").Append(r.TotalMangkir > 0 ? "<span class='warn'>" + r.TotalMangkir + "</span>" : "").Append("</td>");
                 sb.Append("</tr>");
             }
             sb.Append("</tbody></table>");

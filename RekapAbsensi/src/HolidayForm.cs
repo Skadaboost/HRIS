@@ -19,7 +19,7 @@ namespace RekapAbsensi
         {
             Text = "Master Hari Libur Nasional";
             Font = new Font("Segoe UI", 9f);
-            Width = 460; Height = 560;
+            Width = 520; Height = 580;
             StartPosition = FormStartPosition.CenterParent;
             MinimumSize = new Size(380, 360);
 
@@ -51,6 +51,50 @@ namespace RekapAbsensi
 
             foreach (var kv in current.OrderBy(k => k.Key))
                 grid.Rows.Add(kv.Key.ToString("dd/MM/yyyy"), kv.Value);
+
+            // --- Isi otomatis libur nasional ---
+            var lblAuto = new Label
+            {
+                Dock = DockStyle.Top, Height = 38, ForeColor = Color.FromArgb(180, 60, 0),
+                Padding = new Padding(10, 2, 10, 0), Text = ""
+            };
+            var auto = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(10, 5, 0, 0), WrapContents = false };
+            auto.Controls.Add(new Label { Text = "Isi otomatis tahun:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) });
+            var numYear = new NumericUpDown
+            {
+                Minimum = 2020, Maximum = 2100, Width = 70,
+                Value = Math.Min(2100, Math.Max(2020, focusYear > 0 ? focusYear : DateTime.Today.Year))
+            };
+            auto.Controls.Add(numYear);
+            var btnFill = new Button { Text = "Isi Libur Nasional", Width = 150, Height = 26, Margin = new Padding(10, 1, 0, 0) };
+            auto.Controls.Add(btnFill);
+
+            btnFill.Click += (s, e) =>
+            {
+                int year = (int)numYear.Value;
+                var existing = new HashSet<string>();
+                foreach (DataGridViewRow r in grid.Rows)
+                {
+                    if (r.IsNewRow) continue;
+                    DateTime dd;
+                    if (DateTime.TryParseExact(Convert.ToString(r.Cells["tgl"].Value).Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out dd))
+                        existing.Add(dd.ToString("yyyy-MM-dd"));
+                }
+                var preset = HolidayPresets.For(year);
+                int added = 0;
+                foreach (var h in preset.Items)
+                {
+                    DateTime dd;
+                    if (!DateTime.TryParseExact(h.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dd)) continue;
+                    if (existing.Contains(h.Date)) continue;
+                    grid.Rows.Add(dd.ToString("dd/MM/yyyy"), h.Name);
+                    existing.Add(h.Date);
+                    added++;
+                }
+                lblAuto.Text = "Ditambahkan " + added + " tanggal untuk " + year + " (yang sudah ada dilewati). "
+                    + "PERIKSA tanggal hari besar keagamaan dengan SKB resmi sebelum Simpan."
+                    + (preset.Complete ? "" : "\nHari besar keagamaan (Islam/Imlek/Nyepi/Waisak) belum tersedia untuk tahun ini — tambahkan manual.");
+            };
 
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
             var btnOk = new Button { Text = "Simpan", Width = 100, Height = 30, DialogResult = DialogResult.OK };
@@ -89,6 +133,8 @@ namespace RekapAbsensi
 
             Controls.Add(grid);
             Controls.Add(bottom);
+            Controls.Add(lblAuto);
+            Controls.Add(auto);
             Controls.Add(info);
             AcceptButton = btnOk;
             CancelButton = btnCancel;
