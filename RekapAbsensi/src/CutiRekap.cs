@@ -11,11 +11,42 @@ namespace RekapAbsensi
         public string Nik = "";
         public string Nama = "";
         public string Proyek = "";
-        public int[] C = new int[13];    // cuti (C) per bulan, index 1..12
-        public int[] CK = new int[13];   // cuti khusus (CK) per bulan
+        public int[] C = new int[13];        // cuti (C) per bulan, index 1..12
+        public int[] CK = new int[13];       // cuti khusus (CK) per bulan
+        public int[] Mangkir = new int[13];  // mangkir (M) per bulan
+        public int[] Sakit = new int[13];    // sakit (SK + STK) per bulan
+        public int[] Izin = new int[13];     // izin (I) per bulan
 
         public int TotalC { get { return C.Skip(1).Sum(); } }
         public int TotalCK { get { return CK.Skip(1).Sum(); } }
+        public int TotalMangkir { get { return Mangkir.Skip(1).Sum(); } }
+        public int TotalSakit { get { return Sakit.Skip(1).Sum(); } }
+        public int TotalIzin { get { return Izin.Skip(1).Sum(); } }
+
+        /// <summary>Nilai bulanan untuk metrik terpilih: "C","CK","M","SK","I".</summary>
+        public int[] ByMetric(string m)
+        {
+            switch (m)
+            {
+                case "CK": return CK;
+                case "M": return Mangkir;
+                case "SK": return Sakit;
+                case "I": return Izin;
+                default: return C;
+            }
+        }
+
+        public int TotalByMetric(string m)
+        {
+            switch (m)
+            {
+                case "CK": return TotalCK;
+                case "M": return TotalMangkir;
+                case "SK": return TotalSakit;
+                case "I": return TotalIzin;
+                default: return TotalC;
+            }
+        }
     }
 
     public class CutiRekapResult
@@ -81,6 +112,9 @@ namespace RekapAbsensi
                     if (!abs.TryGetValue(key, out arow)) continue;
                     row.C[month] = CountDays(arow, "C");
                     row.CK[month] = CountDays(arow, "CK");
+                    row.Mangkir[month] = CountDays(arow, "M");
+                    row.Sakit[month] = CountDays(arow, "SK") + CountDays(arow, "STK");
+                    row.Izin[month] = CountDays(arow, "I");
                 }
             }
 

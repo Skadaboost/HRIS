@@ -42,9 +42,9 @@ namespace RekapAbsensi
         {
             switch (code)
             {
-                case "P": return "Pagi 07:00-19:00";
-                case "M": return "Malam 19:00-07:00";
-                case "PP": return "Lanjut 07:00-07:00 (24 jam)";
+                case "P": return "Pagi 07:00-16:00";
+                case "M": return "Malam 19:00-04:00";
+                case "PP": return "Lanjut 24 jam (jam diisi manual)";
                 case "OFF": return "Libur";
                 default: return "";
             }
@@ -70,12 +70,12 @@ namespace RekapAbsensi
             return _standard;
         }
 
-        /// <summary>Lama shift dalam jam: P/M = 12, PP = 24.</summary>
+        /// <summary>Lama di tempat (jam masuk s/d keluar) sesuai jadwal: P/M = 9 (07-16 / 19-04), PP = 24.</summary>
         public static double ExpectedHours(string code)
         {
             switch (code)
             {
-                case "P": case "M": return 12;
+                case "P": case "M": return 9;
                 case "PP": return 24;
                 default: return 0;
             }
