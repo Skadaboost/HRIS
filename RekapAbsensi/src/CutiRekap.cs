@@ -79,7 +79,8 @@ namespace RekapAbsensi
             var res = new CutiRekapResult { Jatah = jatah };
             var byNik = new Dictionary<string, CutiRow>();
             var years = new List<int>();
-            var monthsSeen = new HashSet<int>();
+            var filled = new HashSet<string>();     // "nik|bulan" yang sudah terisi (deteksi orang ganda per bulan)
+            var dupWarned = new HashSet<string>();
 
             foreach (var tpl in tpls)
             {
@@ -88,9 +89,7 @@ namespace RekapAbsensi
                 if (dt == null) { res.Warnings.Add(fname + ": kolom Bulan tidak terbaca, file dilewati."); continue; }
                 int month = dt.Value.Month, year = dt.Value.Year;
                 years.Add(year);
-                if (!monthsSeen.Add(month))
-                    res.Warnings.Add("Bulan " + Dates.BulanIndo[month - 1] + " muncul di lebih dari satu file; nilai terakhir yang dipakai.");
-                res.MonthPresent[month] = true;
+                res.MonthPresent[month] = true;   // beberapa file (proyek) untuk bulan yang sama itu normal
 
                 Dictionary<string, Dictionary<string, object>> abs;
                 if (!tpl.Rows.TryGetValue("Absensi", out abs))
@@ -110,11 +109,18 @@ namespace RekapAbsensi
 
                     Dictionary<string, object> arow;
                     if (!abs.TryGetValue(key, out arow)) continue;
-                    row.C[month] = CountDays(arow, "C");
-                    row.CK[month] = CountDays(arow, "CK");
-                    row.Mangkir[month] = CountDays(arow, "M");
-                    row.Sakit[month] = CountDays(arow, "SK") + CountDays(arow, "STK");
-                    row.Izin[month] = CountDays(arow, "I");
+
+                    // Normalnya tiap NIK hanya ada di satu file per bulan (satu proyek). Kalau orang yang
+                    // sama muncul di >1 file untuk bulan yang sama, nilainya DIJUMLAHKAN (mis. pindah proyek
+                    // di tengah bulan), bukan ditimpa.
+                    if (!filled.Add(key + "|" + month) && dupWarned.Add(key + "|" + month) && res.Warnings.Count < 200)
+                        res.Warnings.Add(row.Nama + " (" + row.Nik + ") ada di lebih dari satu file untuk bulan "
+                            + Dates.BulanIndo[month - 1] + "; nilainya dijumlahkan.");
+                    row.C[month] += CountDays(arow, "C");
+                    row.CK[month] += CountDays(arow, "CK");
+                    row.Mangkir[month] += CountDays(arow, "M");
+                    row.Sakit[month] += CountDays(arow, "SK") + CountDays(arow, "STK");
+                    row.Izin[month] += CountDays(arow, "I");
                 }
             }
 
