@@ -57,9 +57,17 @@ namespace RekapAbsensi
         {
             Text = "Rekap Absensi Karyawan";
             Font = new Font("Segoe UI", 9f);
-            Width = 1360; Height = 820;
+            Width = 1180; Height = 780;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(1000, 600);
+            MinimumSize = new Size(1000, 560);
+            // Jangan melebihi layar (laptop kecil): kecilkan agar seluruh jendela kelihatan.
+            try
+            {
+                var wa = Screen.PrimaryScreen.WorkingArea;
+                if (Width > wa.Width) Width = wa.Width;
+                if (Height > wa.Height) Height = wa.Height;
+            }
+            catch { }
             try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             ProjectBuilder.Holidays = HolidayStore.Load();
             BuildUi();
@@ -79,7 +87,7 @@ namespace RekapAbsensi
         {
             var top = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1, Padding = new Padding(8, 8, 8, 4) };
 
-            var row1 = Flow();
+            var row1 = Flow(true);
             row1.Controls.Add(Lbl("Template MDB (rekap bulan lalu):", 205));
             txtTpl = new TextBox { Width = 430, ReadOnly = true };
             new ToolTip().SetToolTip(txtTpl, "Boleh pilih lebih dari satu MDB — satu per proyek. PDF campuran dipilah otomatis berdasarkan NIK.");
@@ -102,7 +110,7 @@ namespace RekapAbsensi
             row1.Controls.Add(Btn("Hari Libur Nasional...", 160, (s, e) => EditHolidays()));
             top.Controls.Add(row1);
 
-            var row2 = Flow();
+            var row2 = Flow(true);
             row2.Controls.Add(Lbl("PDF absensi:", 205));
             txtPdf = new TextBox { Width = 430, ReadOnly = true };
             row2.Controls.Add(txtPdf);
@@ -1129,7 +1137,16 @@ namespace RekapAbsensi
 
         static FlowLayoutPanel Flow()
         {
-            return new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0), Dock = DockStyle.Fill };
+            return Flow(false);
+        }
+
+        static FlowLayoutPanel Flow(bool wrap)
+        {
+            return new FlowLayoutPanel
+            {
+                AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = wrap, Margin = new Padding(0), Dock = DockStyle.Fill
+            };
         }
 
         static Label Lbl(string text, int width)
