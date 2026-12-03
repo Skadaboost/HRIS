@@ -264,7 +264,7 @@ namespace RekapAbsensi
             g.Columns.Add(TextCol("Jam Masuk", 75, false));
             g.Columns.Add(TextCol("Jam Keluar", 75, false));
             var sh = new DataGridViewComboBoxColumn { HeaderText = "Shift", Width = 55, FlatStyle = FlatStyle.Flat,
-                ToolTipText = "P = Pagi 07-19, M = Malam 19-07, PP = Lanjut 07-07 (24 jam), OFF = Libur" };
+                ToolTipText = "P = Pagi 07-16, M = Malam 19-04, PP = Lanjut 24 jam (manual), OFF = Libur" };
             sh.Items.AddRange(ShiftRules.Codes);
             g.Columns.Add(sh);
             foreach (var f in Flags.All)
@@ -486,7 +486,7 @@ namespace RekapAbsensi
             if (project == null) { lblProyek.Text = ""; return; }
             lblProyek.Text = "Proyek: " + project.KodeProyek + "  " + project.NmProyek + "     Periode: " + project.Periode
                 + "     Template: " + (active.TemplatePath.Length > 0 ? Path.GetFileName(active.TemplatePath) : "-")
-                + "     Shift satpam: P 07-19, M 19-07, PP 07-07 (24 jam)";
+                + "     Shift satpam: P 07-16, M 19-04, PP 24 jam (manual)";
         }
 
         void RefreshProjectCombo()
