@@ -94,11 +94,13 @@ Membuka kembali hasil rekap yang sudah disimpan tidak menimpa nilai ini.
 
 | Kode | Shift | Jadwal (`InR`-`OutR`) | Ditebak bila |
 |---|---|---|---|
-| `P` | Pagi | 07:00 - 19:00 | masuk pagi, pulang sore/malam |
-| `M` | Malam | 19:00 - 07:00 (esok hari) | masuk sore/malam |
-| `PP` | Lanjut | 07:00 - 07:00 (esok hari, 24 jam) | masuk pagi, pulang pagi esok hari |
+| `P` | Pagi | 07:00 - 16:00 | masuk pagi, pulang sore/malam |
+| `M` | Malam | 19:00 - 04:00 (esok hari) | masuk sore/malam |
+| `PP` | Lanjut | 24 jam, `InR/OutR` dikosongkan (diisi manual) | masuk pagi, pulang pagi esok hari |
 | `OFF` | Libur | - | hari libur (`Stat=L`) |
 
+Standar `P`/`M` = 8 jam kerja + 1 jam istirahat (≈ 9 jam di tempat). Shift `PP` tidak punya jam
+rencana otomatis, jadi `InR/OutR`-nya dikosongkan dan diisi manual bila perlu.
 Jadwal ada di `src/Models.cs` (kelas `ShiftRules`) bila suatu saat berubah.
 
 Tabel yang ditulis ulang: `Attendance`, `Absensi`, `ShiftSatpam`. Tabel lain di MDB tidak disentuh.
