@@ -157,6 +157,7 @@ namespace RekapAbsensi
                 Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, CheckBoxes = true,
                 HideSelection = false, MultiSelect = true
             };
+            EnableDoubleBuffer(lvEmp);
             lvEmp.Columns.Add("Nama", 175);
             lvEmp.Columns.Add("NIK", 80);
             lvEmp.Columns.Add("Shift", 40);
@@ -263,6 +264,7 @@ namespace RekapAbsensi
                 EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2, AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None
             };
             g.RowTemplate.Height = 22;
+            EnableDoubleBuffer(g);
             g.Columns.Add(TextCol("No", 32, true));
             g.Columns.Add(TextCol("Hari", 62, true));
             g.Columns.Add(TextCol("Tanggal", 80, true));
@@ -501,7 +503,12 @@ namespace RekapAbsensi
         {
             loading = true;
             int sel = cboProject.SelectedIndex;
-            for (int i = 0; i < sessions.Count && i < cboProject.Items.Count; i++) cboProject.Items[i] = sessions[i].Label;
+            for (int i = 0; i < sessions.Count && i < cboProject.Items.Count; i++)
+            {
+                string label = sessions[i].Label;
+                if (!string.Equals(Convert.ToString(cboProject.Items[i]), label, StringComparison.Ordinal))
+                    cboProject.Items[i] = label;   // hanya gambar ulang bila teksnya berubah
+            }
             loading = false;
         }
 
@@ -722,11 +729,19 @@ namespace RekapAbsensi
                 try
                 {
                     Cursor = Cursors.WaitCursor;
-                    foreach (var f in dlg.FileNames)
+                    // Rekap tahunan hanya butuh Attendance (bulan, nama) + Absensi (C/CK/M/SK/STK/I):
+                    // ShiftSatpam tidak dibaca agar 36 file terbuka jauh lebih cepat.
+                    string[] needed = { "Attendance", "Absensi" };
+                    string[] files = dlg.FileNames;
+                    for (int n = 0; n < files.Length; n++)
                     {
-                        try { tpls.Add(MdbStore.LoadTemplate(f, txtPwd.Text)); }
-                        catch (Exception ex) { Error("Gagal membuka " + Path.GetFileName(f) + ":\n" + ex.Message); return; }
+                        status.Text = "Membaca MDB " + (n + 1) + "/" + files.Length + ": " + Path.GetFileName(files[n]) + " ...";
+                        var strip = status.GetCurrentParent();
+                        if (strip != null) strip.Refresh();
+                        try { tpls.Add(MdbStore.LoadTemplate(files[n], txtPwd.Text, needed)); }
+                        catch (Exception ex) { status.Text = ""; Error("Gagal membuka " + Path.GetFileName(files[n]) + ":\n" + ex.Message); return; }
                     }
+                    status.Text = files.Length + " MDB terbaca.";
                 }
                 finally { Cursor = Cursors.Default; }
                 settings.LastFolder = Path.GetDirectoryName(dlg.FileNames[0]);
@@ -1134,6 +1149,18 @@ namespace RekapAbsensi
         }
 
         void Error(string msg) { MessageBox.Show(this, msg, "Rekap Absensi", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+
+        /// <summary>Gambar kontrol lewat buffer agar tidak berkedip saat ganti karyawan / scroll.</summary>
+        static void EnableDoubleBuffer(Control c)
+        {
+            try
+            {
+                var prop = typeof(Control).GetProperty("DoubleBuffered",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                if (prop != null) prop.SetValue(c, true, null);
+            }
+            catch { }
+        }
 
         static FlowLayoutPanel Flow()
         {
