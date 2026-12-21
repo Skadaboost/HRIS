@@ -69,6 +69,17 @@ namespace RekapAbsensi
             var btnFill = new Button { Text = "Isi Libur Nasional", Width = 150, Height = 26, Margin = new Padding(10, 1, 0, 0) };
             auto.Controls.Add(btnFill);
 
+            // Enter di kotak tahun = isi libur, bukan Simpan/tutup dialog.
+            numYear.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    btnFill.PerformClick();
+                }
+            };
+
             btnFill.Click += (s, e) =>
             {
                 int year = (int)numYear.Value;
