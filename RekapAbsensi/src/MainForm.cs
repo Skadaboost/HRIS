@@ -714,7 +714,7 @@ namespace RekapAbsensi
         /// <summary>Gabungkan beberapa MDB bulanan menjadi rekap cuti satu tahun.</summary>
         void RekapCutiTahunan()
         {
-            using (var dlg = new OpenFileDialog { Filter = "Database Access (*.mdb)|*.mdb", Multiselect = true, Title = "Pilih MDB tiap bulan dalam setahun (boleh sampai 12)" })
+            using (var dlg = new OpenFileDialog { Filter = "Database Access (*.mdb)|*.mdb", Multiselect = true, Title = "Pilih MDB sepanjang setahun (boleh beberapa proyek per bulan)" })
             {
                 if (Directory.Exists(settings.LastFolder)) dlg.InitialDirectory = settings.LastFolder;
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
