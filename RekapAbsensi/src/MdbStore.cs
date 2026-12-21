@@ -66,11 +66,21 @@ namespace RekapAbsensi
 
         public static TemplateData LoadTemplate(string path, string password)
         {
+            return LoadTemplate(path, password, DataTables);
+        }
+
+        /// <summary>
+        /// Baca template; <paramref name="tables"/> membatasi tabel yang dibaca (mis. rekap tahunan
+        /// tidak butuh ShiftSatpam). Attendance wajib ada.
+        /// </summary>
+        public static TemplateData LoadTemplate(string path, string password, string[] tables)
+        {
             var t = new TemplateData { Path = path };
+            var byKey = new Dictionary<string, Employee>();   // NIK -> karyawan (hindari pencarian linear per baris)
             using (var c = Open(path, password))
             {
                 t.Tables = ListTables(c);
-                foreach (var table in DataTables)
+                foreach (var table in tables)
                 {
                     if (!t.Tables.Contains(table, StringComparer.OrdinalIgnoreCase)) continue;
                     var dt = new DataTable();
@@ -85,11 +95,12 @@ namespace RekapAbsensi
                         foreach (DataColumn col in dt.Columns) row[col.ColumnName] = r[col];
                         map[key] = row;
 
-                        var e = t.Employees.FirstOrDefault(x => x.NikKey == key);
-                        if (e == null)
+                        Employee e;
+                        if (!byKey.TryGetValue(key, out e))
                         {
                             e = new Employee { Nik = nik.Trim(), InTemplate = true };
                             t.Employees.Add(e);
+                            byKey[key] = e;
                         }
                         if (e.Nama.Length == 0) e.Nama = Str(row, "NMKaryawan");
                         string shift = Str(row, "Shift");
@@ -150,12 +161,16 @@ namespace RekapAbsensi
                                 var prm = cmd.Parameters.Add("@" + col.Name, col.Type);
                                 if (col.MaxLen > 0) prm.Size = col.MaxLen;
                             }
+                            // Uraikan nama kolom (mis. "InR12" -> INR, 12) sekali per tabel, bukan per sel.
+                            var kinds = new string[cols.Count];
+                            var days = new int[cols.Count];
+                            for (int i = 0; i < cols.Count; i++) ParseCol(cols[i].Name, out kinds[i], out days[i]);
                             foreach (var e in emps)
                             {
                                 var tplRow = tpl.RowFor(table, e.NikKey);
                                 for (int i = 0; i < cols.Count; i++)
                                 {
-                                    object v = ValueFor(table, cols[i].Name, e, p, tpl, tplRow);
+                                    object v = ValueFor(table, cols[i].Name, kinds[i], days[i], e, p, tpl, tplRow);
                                     cmd.Parameters[i].Value = Coerce(v, cols[i]);
                                 }
                                 cmd.ExecuteNonQuery();
@@ -174,13 +189,18 @@ namespace RekapAbsensi
             return emps.Count;
         }
 
-        static object ValueFor(string table, string col, Employee e, Project p, TemplateData tpl, Dictionary<string, object> tplRow)
+        /// <summary>Kolom harian ("Stat5", "InR12", ...) -> kind huruf besar + tanggal; selain itu kind = null.</summary>
+        static void ParseCol(string col, out string kind, out int day)
         {
             var m = DayCol.Match(col);
-            if (m.Success)
+            if (m.Success) { kind = m.Groups[1].Value.ToUpperInvariant(); day = int.Parse(m.Groups[2].Value); }
+            else { kind = null; day = 0; }
+        }
+
+        static object ValueFor(string table, string col, string kind, int d, Employee e, Project p, TemplateData tpl, Dictionary<string, object> tplRow)
+        {
+            if (kind != null)
             {
-                string kind = m.Groups[1].Value.ToUpperInvariant();
-                int d = int.Parse(m.Groups[2].Value);
                 if (d > e.Days.Length) return kind == "LMBR" || kind == "CPT" || kind == "LMBT" ? (object)0 : null;
                 var day = e.Days[d - 1];
                 bool satpam = e.Shift == "S";

@@ -121,9 +121,16 @@ namespace RekapAbsensi
                     if (DateRx.IsMatch(it.Text)) continue;
                     string up = it.Text.ToUpperInvariant();
                     if (FooterPrefixes.Any(f => up.StartsWith(f))) continue;
-                    var nearest = dateItems.OrderBy(p => Math.Abs(p.Key.Y - it.Y)).First();
-                    if (Math.Abs(nearest.Key.Y - it.Y) > 12) continue;
-                    cells[nearest.Value].Add(it);
+                    // Cari baris tanggal terdekat secara vertikal (satu lintasan, tanpa mengurutkan).
+                    int best = 0;
+                    double bestDist = double.MaxValue;
+                    for (int k = 0; k < dateItems.Count; k++)
+                    {
+                        double dist = Math.Abs(dateItems[k].Key.Y - it.Y);
+                        if (dist < bestDist) { bestDist = dist; best = k; }
+                    }
+                    if (bestDist > 12) continue;
+                    cells[dateItems[best].Value].Add(it);
                 }
 
                 foreach (var p in dateItems)
@@ -224,7 +231,8 @@ namespace RekapAbsensi
             catch (InvalidDataException) { return null; }
         }
 
-        static readonly Regex BtRx = new Regex(@"BT\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Td(.*?)ET", RegexOptions.Singleline);
+        static readonly Regex BtRx = new Regex(@"BT\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Td(.*?)ET", RegexOptions.Singleline | RegexOptions.Compiled);
+        static readonly Regex WsRx = new Regex(@"\s+", RegexOptions.Compiled);
 
         static List<TextItem> ParseContent(string c)
         {
@@ -245,7 +253,7 @@ namespace RekapAbsensi
                 {
                     X = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
                     Y = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture),
-                    Text = Regex.Replace(text, @"\s+", " ")
+                    Text = WsRx.Replace(text, " ")
                 });
             }
             return list;
